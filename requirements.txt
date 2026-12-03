@@ -1,0 +1,10 @@
+# the exact versions the released cells were computed with; other versions can change the last digits of a few cells
+numpy==2.2.6
+scipy==1.15.3
+scikit-learn==1.7.2
+pandas==2.3.3
+pyarrow==25.0.1
+threadpoolctl==3.7.0
+torch==2.14.1
+huggingface_hub>=0.25
+pytest>=8
