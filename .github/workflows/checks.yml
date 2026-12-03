@@ -1,0 +1,31 @@
+name: checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - run: pip install -e ".[test]"
+      - name: Reproduce the released board, test the package
+        run: pytest -q
+      - name: Check the submissions
+        run: |
+          shopt -s nullglob
+          dirs=(submissions/*/)
+          if [ ${#dirs[@]} -gt 0 ]; then cafe check-submission "${dirs[@]}"; else echo "no submissions"; fi
+      - name: Build the leaderboard
+        run: |
+          cafe leaderboard --out site
+          python -c "import json; from cafe import reproduce; print(reproduce.markdown(json.load(open('site/board.json'))))" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: leaderboard
+          path: site

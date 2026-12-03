@@ -1,0 +1,28 @@
+# Publishes the leaderboard to huggingface.co/spaces/Forgis/CAFE-leaderboard after every change on main.
+# Needs the repository secret HF_TOKEN (a Hugging Face token with write access to the Space).
+name: leaderboard
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: leaderboard
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - run: pip install -e . huggingface_hub
+      - run: cafe leaderboard --out site
+      - name: Upload to the Space
+        if: env.HF_TOKEN != ''
+        run: |
+          python -c "from huggingface_hub import HfApi; HfApi().upload_folder(repo_id='Forgis/CAFE-leaderboard', repo_type='space', folder_path='site', commit_message='Leaderboard from ${{ github.sha }}')"
+      - if: env.HF_TOKEN == ''
+        run: echo "::warning::HF_TOKEN is not set; the leaderboard was built but not published"

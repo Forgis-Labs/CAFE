@@ -1,0 +1,17 @@
+model,developer,parameters,licence,weights,readout
+Saturn-20M,Forgis,20.8M,proprietary,not public,middle block
+Saturn-10M,Forgis,10.6M,proprietary,not public,middle block
+Saturn-1M,Forgis,0.97M,proprietary,not public,middle block
+Chronos-2,Amazon,119.5M,Apache-2.0,amazon/chronos-2,middle block
+Mantis,Huawei Paris,8.1M,Apache-2.0,paris-noah/Mantis-8M,quarter block
+NuTime,Lin et al.,1.2M,MIT,github.com/chenguolin/NuTime,native embedding
+TiRex-2,NX-AI,82.5M,Apache-2.0,NX-AI/TiRex-2,middle block
+Timestral-209M,Mistral AI,209.3M,Modified MIT,mistralai/Timestral-209M,quarter block
+t0,The Forecasting Company,255.6M,Apache-2.0,theforecastingcompany/t0-gamma,quarter block
+Timestral-123M,Mistral AI,122.6M,Modified MIT,mistralai/Timestral-123M,quarter block
+Timestral-28M,Mistral AI,27.8M,Modified MIT,mistralai/Timestral-28M,quarter block
+Timestral-5M,Mistral AI,5.2M,Modified MIT,mistralai/Timestral-5M,quarter block
+kumo-forecast,NVIDIA,341.2M,Apache-2.0,nvidia/Kumo-Forecast,middle block
+TimesFM-3,Google Research,330.7M,TimesFM Non-Commercial License,google/timesfm-3.0-pytorch,middle block
+Toto-Open-Base-1.0,Datadog,151.3M,Apache-2.0,Datadog/Toto-Open-Base-1.0,native embedding
+TimesFM-2.5-200M,Google Research,231.3M,Apache-2.0,google/timesfm-2.5-200m-pytorch,native embedding
