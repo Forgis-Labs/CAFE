@@ -1,0 +1,10 @@
+{
+  "name": "test-fft",
+  "developer": "Forgis (test submission)",
+  "parameters": "0",
+  "licence": "MIT",
+  "weights": "none: no learned weights",
+  "code": "encoder.py",
+  "pretraining_data": "none",
+  "contact": "github.com/Forgis-Labs/CAFE"
+}
