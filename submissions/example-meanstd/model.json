@@ -1,10 +1,9 @@
 {
-  "name": "example-meanstd",
-  "developer": "Forgis",
-  "parameters": "0",
-  "licence": "MIT",
-  "weights": "none: no learned weights",
-  "code": "encoder.py",
-  "pretraining_data": "none",
-  "contact": "github.com/Forgis-Labs/CAFE"
+ "name": "example-meanstd",
+ "developer": "Forgis",
+ "parameters": "0",
+ "licence": "MIT",
+ "weights": "none: no learned weights",
+ "code": "encoder.py",
+ "pretraining_data": "none"
 }
