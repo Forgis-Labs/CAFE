@@ -39,7 +39,7 @@ TOKEN_BUDGET = 1 << 18          # rows x patches per forward
 
 class CIProto(cafe.Encoder):
     name = "ci-proto"
-    max_len = 16384                  # the released model's context
+    max_len = 16384 // REPEAT - ZERO_PREFIX   # 8,160 samples fill the model's 16,384-step context after both rules
     width_per_channel = 640 + 2 * LAST_DIM
 
     def __init__(self):
