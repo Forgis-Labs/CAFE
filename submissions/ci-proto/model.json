@@ -1,0 +1,13 @@
+{
+  "name": "ci-proto",
+  "developer": "Continuous Intelligence",
+  "parameters": "167M",
+  "licence": "ci-proto Code and Model Licence 1.0",
+  "weights": "https://huggingface.co/ContinuousIntelligence/ci-proto/tree/ee3031351a151e3f6febf8c62b53e6ea1008bef6",
+  "code": "https://github.com/continuousintelligence/ci",
+  "pretraining_data": "Not public",
+  "contact": "Benjamin-Walker",
+  "readout": "Single-pass context mean of blocks 4 and 8 of 16 (640-d) concatenated with the last context patch of block 8 projected through a fixed seeded 640x64 matrix (64-d), 704-d per channel",
+  "paper": "https://arxiv.org/abs/2611.16934",
+  "verified": true
+}
