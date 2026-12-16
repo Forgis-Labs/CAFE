@@ -4,7 +4,7 @@
 
 **A benchmark for frozen time-series encoders on real recordings from physical systems.**
 
-[Leaderboard](https://huggingface.co/spaces/Forgis/CAFE-leaderboard) · [Data](https://huggingface.co/datasets/Forgis/CAFE) · [Submit a model](#submit-a-model)
+[Leaderboard](https://huggingface.co/spaces/Forgis/CAFE-leaderboard) · [Data](https://huggingface.co/datasets/Forgis/CAFE) · [Technical report](https://www.forgis.com/papers/saturn.pdf) · [Submit a model](#submit-a-model)
 
 </div>
 
@@ -85,7 +85,7 @@ uv run cafe leaderboard                                            # site/index.
 ```
 
 Then open a pull request. The checks rerun the reproduction and the submission check, and show the leaderboard with
-your model in the job summary. The [rules and the review](submissions/README.md) are short: a frozen encoder, no labels,
+your model in the job summary. The [rules and the review](submissions/README.md) are short: a frozen, single-pass hidden-state encoder, no labels,
 no CAFE recording in the pretraining data, public weights. We rerun a sample of datasets before listing a model as
 verified; a model that would place in the top 10 is listed only after we retrain it from its training script and
 pretraining corpus.
@@ -103,8 +103,10 @@ only with all 46.
 
 ## Method in brief
 
-- **Readout.** Each model has one readout (its native embedding, or the output of an intermediate block), chosen
-  once on validation data and fixed for every task.
+- **Readout.** Each model exposes one frozen, single-pass hidden-state readout, selected once on the validation split
+  from the standard menu (native embedding, or pooled quarter, middle, or final block) and any architectural readout of
+  the model (Section 5.2 of the [technical report](https://www.forgis.com/papers/saturn.pdf)), then kept fixed across
+  all tasks.
 - **Cells.** Every (model, dataset) pair yields a cell: the score and 10,000 paired bootstrap draws over the test
   material. All models share the same draws, so differences between models are paired.
 - **Scores and intervals.** A task score is the mean of its datasets, draw by draw; intervals are the 2.5 and 97.5
@@ -113,7 +115,8 @@ only with all 46.
   other Elo values move by a few points and tiers are recomputed; the scores and intervals of the released models do
   not change.
 
-The full protocol, the datasets and the readout study are described in the technical report.
+The full protocol, the datasets and the readout study are described in the
+[technical report](https://www.forgis.com/papers/saturn.pdf) ([overview](https://www.forgis.com/papers/saturn)).
 
 ## Reproducibility
 

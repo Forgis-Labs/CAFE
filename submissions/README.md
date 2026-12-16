@@ -30,18 +30,28 @@ Check the folder with `cafe check-submission submissions/my-model` and `cafe lea
 
 ## Rules
 
+CAFE evaluates frozen latent representations of time-series encoders. The protocol and readout study are described in
+Section 5.2 of the [technical report](https://www.forgis.com/papers/saturn.pdf)
+([overview](https://www.forgis.com/papers/saturn)).
+
 1. The encoder is frozen and the same for every dataset: no fine-tuning, no per-dataset settings, no code that
    recognises a CAFE dataset.
-2. It sees recordings only, never labels; `encoder.py` loads nothing but its own weights.
-3. Its pretraining data contains no CAFE recording. Name every pretraining source in `model.json`.
-4. Weights and code are public at the links given.
+2. `embed(x)` runs a single forward pass per recording and returns a representation derived directly from the encoder's
+   frozen hidden states (its native embedding, or pooled quarter, middle, final, or multi-block states), without
+   multi-pass ensembling or features computed outside the encoder's internal representations.
+3. Single-layer pooling (native, quarter, middle, or final block) is the standard readout menu. A custom hidden-state
+   readout may be included to expose an architectural feature of the model (such as a CLS token or multi-depth pooling).
+   The final readout is selected once from these candidates on the validation split and kept fixed across all tasks.
+4. It sees recordings only, never labels; `encoder.py` loads nothing but its own weights.
+5. Its pretraining data contains no CAFE recording. Name every pretraining source in `model.json`.
+6. Weights and code are public at the links given.
 
 ## Review
 
 Every pull request runs the format check, the reproduction of the released numbers and the leaderboard build. A
 maintainer then:
 
-1. Reads `encoder.py` against rules 1 and 2.
+1. Reads `encoder.py` against rules 1 to 4.
 2. Runs `cafe verify submissions/<model>`, which reruns the encoder on 2 datasets per task drawn at random and
    compares each score with the submitted cell (pass: within 0.002). The rerun uses the encoder from its public weights.
 3. Sets `"verified": true` in `model.json` and merges. The model is listed as verified.
@@ -51,6 +61,6 @@ the training script and the pretraining corpus. In addition:
 
 4. `cafe verify submissions/<model> --all` reruns all 46 datasets.
 5. Every note of `cafe check-submission` about CAFE sources in the pretraining data is resolved, and the corpus manifest
-   is compared with the sources in `cafe/datasets.json` (rule 3).
+   is compared with the sources in `cafe/datasets.json` (rule 5).
 6. We retrain the encoder from the training script and corpus. The retrained encoder must reach the submitted CAFE
    score within its 95% interval.
