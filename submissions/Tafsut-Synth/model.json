@@ -1,0 +1,12 @@
+{
+  "name": "Tafsut-Synth",
+  "developer": "Tafsut-FM",
+  "parameters": "102.9M",
+  "licence": "MIT",
+  "weights": "https://huggingface.co/Tafsut-FM/tafsut-synth/tree/9c108ff81ee8768f44cba7bb3bd73a6636cb0dc7",
+  "code": "https://github.com/Tafsut-FM/tafsut",
+  "pretraining_data": "Online synthetic time series generated during training. Generator: https://github.com/Tafsut-FM/tafsut-timeseries-generator . Curriculum and mixture: https://huggingface.co/Tafsut-FM/tafsut-synth#synthetic-training-data",
+  "contact": "@tareq-si-salem",
+  "readout": "Interpolate each observed channel to 1024 samples, take a masked maximum over context patches at each of the 14 encoder blocks, and concatenate blocks and channels.",
+  "paper": "https://arxiv.org/abs/2611.38847"
+}
