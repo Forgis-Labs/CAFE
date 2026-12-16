@@ -8,5 +8,6 @@
   "pretraining_data": "Online synthetic time series generated during training. Generator: https://github.com/Tafsut-FM/tafsut-timeseries-generator . Curriculum and mixture: https://huggingface.co/Tafsut-FM/tafsut-synth#synthetic-training-data",
   "contact": "@tareq-si-salem",
   "readout": "Interpolate each observed channel to 1024 samples, take a masked maximum over context patches at each of the 14 encoder blocks, and concatenate blocks and channels.",
-  "paper": "https://arxiv.org/abs/2611.38847"
+  "paper": "https://arxiv.org/abs/2611.38847",
+  "verified": true
 }
