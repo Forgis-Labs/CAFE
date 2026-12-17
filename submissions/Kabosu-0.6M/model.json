@@ -1,0 +1,11 @@
+{
+  "name": "Kabosu-0.6M",
+  "developer": "Gruzver Romario Phocco Cáceres",
+  "parameters": "0.62M",
+  "licence": "Apache-2.0",
+  "weights": "https://huggingface.co/Gruzver/Kabosu-0.6M",
+  "code": "https://github.com/Gruzver/PhysFM/tree/kabosu-0.6M-v1/kabosu-0.6M",
+  "pretraining_data": "Self-supervised pretraining from random weights on two sources. (a) Synthetic multichannel series generated during training by the released code (generator.py), 85% of every batch. (b) FactoryNet robot simulations (15% of every batch): two shards of the simulations_* subset of Forgis/FactoryNet at revision 3bea3cfc10545d898604f93170108576fd46d518, MIT licence, https://huggingface.co/datasets/Forgis/FactoryNet. FactoryNet as a whole also contains real recordings, including AURSAD (a CAFE dataset); none of them is used and the loader rejects any source other than 'simulations'. No CAFE recording and no weights of another developer's model are used.",
+  "contact": "gruzver.phocco@pucp.edu.pe",
+  "readout": "Mean and maximum over time of the last block (256 values per sensor), one forward pass, the same for every dataset."
+}
