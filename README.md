@@ -73,6 +73,21 @@ The encoder never sees labels. The engine owns everything else: windows, the inp
 the heads, the metrics and the bootstrap. Options are listed by `cafe score -h`; `Encoder` documents the input rule
 and `store_float16`, which an encoder whose embeddings exceed the float16 range sets to `False`.
 
+### Select a readout without touching test scores
+
+To pick one readout from a menu of candidates (e.g. native, quarter, middle, final) strictly on non-test data:
+
+```bash
+uv run cafe validate --encoder my_encoder.py:Quarter --out val_runs
+uv run cafe validate --encoder my_encoder.py:Middle  --out val_runs
+uv run cafe validate --encoder my_encoder.py:Final   --out val_runs
+uv run cafe select-readout val_runs/my-model-quarter val_runs/my-model-middle val_runs/my-model-final
+```
+
+`cafe validate` runs C training-split CV and FE 3-fold inner block-CV only (no test row or test label is read; public
+CAFE 1.0 distributes Eval-only series for A), writing `validation.json` per candidate. `cafe select-readout` picks the
+first candidate in menu order within `0.005` of the highest validation CAFE score.
+
 ## Submit a model
 
 ```bash
@@ -104,9 +119,9 @@ only with all 46.
 ## Method in brief
 
 - **Readout.** Each model exposes one frozen, single-pass hidden-state readout, selected once on the validation split
-  from the standard menu (native embedding, or pooled quarter, middle, or final block) and any architectural readout of
-  the model (Section 5.2 of the [technical report](https://www.forgis.com/papers/saturn.pdf)), then kept fixed across
-  all tasks.
+  (`cafe validate` + `cafe select-readout`) from the standard menu (native embedding, or pooled quarter, middle, or
+  final block) and any architectural readout of the model (Section 3.2 of the
+  [technical report](https://www.forgis.com/papers/saturn.pdf)), then kept fixed across all tasks.
 - **Cells.** Every (model, dataset) pair yields a cell: the score and 10,000 paired bootstrap draws over the test
   material. All models share the same draws, so differences between models are paired.
 - **Scores and intervals.** A task score is the mean of its datasets, draw by draw; intervals are the 2.5 and 97.5

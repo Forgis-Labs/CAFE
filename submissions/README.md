@@ -31,7 +31,7 @@ Check the folder with `cafe check-submission submissions/my-model` and `cafe lea
 ## Rules
 
 CAFE evaluates frozen latent representations of time-series encoders. The protocol and readout study are described in
-Section 5.2 of the [technical report](https://www.forgis.com/papers/saturn.pdf)
+Section 3.2 of the [technical report](https://www.forgis.com/papers/saturn.pdf)
 ([overview](https://www.forgis.com/papers/saturn)).
 
 1. The encoder is frozen and the same for every dataset: no fine-tuning, no per-dataset settings, no code that
@@ -41,7 +41,8 @@ Section 5.2 of the [technical report](https://www.forgis.com/papers/saturn.pdf)
    multi-pass ensembling or features computed outside the encoder's internal representations.
 3. Single-layer pooling (native, quarter, middle, or final block) is the standard readout menu. A custom hidden-state
    readout may be included to expose an architectural feature of the model (such as a CLS token or multi-depth pooling).
-   The final readout is selected once from these candidates on the validation split and kept fixed across all tasks.
+   The final readout is selected once from these candidates on the validation split (`cafe validate` + `cafe select-readout`,
+   which read training-split CV on C and 3-fold inner block-CV on FE only, never test labels) and kept fixed across all tasks.
 4. It sees recordings only, never labels; `encoder.py` loads nothing but its own weights.
 5. Its pretraining data contains no CAFE recording. Name every pretraining source in `model.json`.
 6. Weights and code are public at the links given.

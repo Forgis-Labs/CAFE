@@ -1,4 +1,4 @@
-"""cafe reproduce | download | verify-data | score | check-submission | verify | leaderboard   (cafe <command> -h for options)"""
+"""cafe reproduce | download | verify-data | validate | select-readout | score | check-submission | verify | leaderboard   (cafe <command> -h for options)"""
 from __future__ import annotations
 
 import argparse
@@ -48,6 +48,21 @@ def main(argv=None):
 
     p = sub.add_parser("verify-data", help="check every data file against its sha256")
     p.add_argument("--data")
+
+    p = sub.add_parser("validate", help="compute leakage-free validation scores (C train-CV + FE inner-CV, no test data read)")
+    p.add_argument("--encoder", required=True, help="file.py:Class or module:Class, a subclass of cafe.Encoder")
+    p.add_argument("--out", type=Path, default=Path("runs"), help="results go to <out>/<encoder name>/validation.json (resumable)")
+    p.add_argument("--data")
+    p.add_argument("--tasks", default="C,FE", help="comma-separated validation tasks (C,FE)")
+    p.add_argument("--datasets", help="comma-separated dataset ids (default: all)")
+    p.add_argument("--procs", type=int, default=8, help="worker processes for the heads")
+    p.add_argument("--drop-features", action="store_true", help="delete features once a dataset is validated (less disk)")
+
+    p = sub.add_parser("select-readout", help="pick one readout from candidate `cafe validate` runs (no test data read)")
+    p.add_argument("candidates", nargs="+", type=Path, help="ordered candidate run directories or validation.json files")
+    p.add_argument("--tie-tol", type=float, default=0.005, help="ties within this margin go to the earlier candidate")
+    p.add_argument("--tasks", default="C,FE", help="comma-separated validation tasks (C,FE)")
+    p.add_argument("--out", type=Path, help="optional path to write the selection JSON")
 
     p = sub.add_parser("score", help="score an encoder on all 46 datasets and place it on the leaderboard")
     p.add_argument("--encoder", required=True, help="file.py:Class or module:Class, a subclass of cafe.Encoder")
@@ -107,6 +122,28 @@ def main(argv=None):
         bad = data.verify(r=a.data)
         print("every file verified" if not bad else "\n".join(["missing or changed:"] + bad))
         return 1 if bad else 0
+    if a.command == "validate":
+        from . import load_encoder, val
+        enc = load_encoder(a.encoder)
+        res = val.run(enc, a.out, tuple(a.tasks.split(",")), set(a.datasets.split(",")) if a.datasets else None,
+                      a.procs, a.data, not a.drop_features)
+        for t in val.VAL_TASKS:
+            if t in res["tasks"]:
+                x = res["tasks"][t]
+                m = f"{x['mean']:.4f}" if x["mean"] is not None else "n/a"
+                print(f"{t:4s} val {m} ({x['n_valid']}/{x['n_total']} datasets)" + ("" if x["complete"] else " (incomplete)"))
+        if res["validation_cafe"] is not None:
+            print(f"CAFE val {res['validation_cafe']:.4f} (tasks: {', '.join(res['tasks_in_choice'])})")
+        return 0
+    if a.command == "select-readout":
+        from . import val
+        res = val.select(a.candidates, tie_tol=a.tie_tol, tasks=tuple(a.tasks.split(",")))
+        print(val.markdown(res))
+        print(f"\nSelected readout: {res['selected']} ({res['rule']})")
+        if a.out:
+            a.out.parent.mkdir(parents=True, exist_ok=True)
+            a.out.write_text(json.dumps(res, indent=1) + "\n", encoding="utf-8")
+        return 0
 
     from . import load_encoder, score, reproduce
     enc = load_encoder(a.encoder)

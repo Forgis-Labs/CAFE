@@ -372,3 +372,192 @@ def seed_value(ds, F, seed, seed_key, nb=B):
 def cell(seed_values) -> np.ndarray:
     """Mean of the head seeds' values -> (1 + B,) float64."""
     return np.stack(seed_values).mean(0)[:B + 1].astype(np.float64)
+
+
+# ------------------------------------------------------------------------------------------------ inner-CV validation
+def _ridge_inner_cv(Ftr, Ytr, groups, clip=True) -> np.ndarray:
+    """3-fold inner block-CV AUROC at the chosen ridge penalty per column (reads training rows only)."""
+    Ftr = np.asarray(Ftr, np.float32)
+    if clip and Ftr.shape[1] <= CLIP_MAX:
+        lo, hi = np.percentile(Ftr, [0.1, 99.9], axis=0)
+        Ftr = np.clip(Ftr, lo, hi)
+    mu = Ftr.mean(0).astype(np.float64)
+    sd = Ftr.std(0).astype(np.float64)
+    sd = np.where(sd < 1e-9, 1.0, sd)
+    Ys = (2.0 * Ytr - 1.0).astype(np.float32)
+    f_of = _inner_folds(groups)
+    parts = [_stats(Ftr[f_of == i], Ys[f_of == i], mu, sd) for i in range(3)]
+    tot = [sum(p[k] for p in parts) for k in range(5)]
+    score = np.zeros((len(ALPHAS), Ytr.shape[1]))
+    for i in range(3):
+        m, yb, lam, Q, Rr = _solve([tot[k] - parts[i][k] for k in range(5)])
+        va = np.flatnonzero(f_of == i)
+        P = ((Ftr[va].astype(np.float64) - mu) / sd - m) @ Q
+        for a, al in enumerate(ALPHAS):
+            pred = P @ (Rr / (lam + al)[:, None]) + yb
+            score[a] += np.nan_to_num(_auroc_cols(pred, Ytr[va]), nan=0.5)
+    return (score.max(0) / 3.0).astype(np.float32)
+
+
+def _primal_ridge_inner_cv(Ztr, Ytr, groups) -> np.ndarray:
+    """3-fold inner block-CV AUROC for primal ridge (reads training rows only)."""
+    f_of = _inner_folds(groups)
+    score = np.zeros((len(ALPHAS), Ytr.shape[1]))
+    Xtr = np.asarray(Ztr, np.float64)
+    Ys = 2.0 * Ytr - 1.0
+    lam = np.asarray(ALPHAS, np.float64)
+
+    def fit(I):
+        A = Xtr[I]
+        mu = A.mean(0)
+        Ac = A - mu
+        e, V = np.linalg.eigh(Ac.T @ Ac)
+        e = np.maximum(e, 0)
+        y = Ys[I]
+        yb = y.mean(0)
+        return mu, e, V, V.T @ (Ac.T @ (y - yb)), yb
+
+    for i in range(3):
+        I, Vr = np.flatnonzero(f_of != i), np.flatnonzero(f_of == i)
+        mu, e, V, G, yb = fit(I)
+        Bm = (Xtr[Vr] - mu) @ V
+        for a in range(len(ALPHAS)):
+            pred = Bm @ (G / (e + lam[a])[:, None]) + yb
+            score[a] += np.nan_to_num(_auroc_cols(pred, Ytr[Vr]), nan=0.5)
+    return (score.max(0) / 3.0).astype(np.float32)
+
+
+def _dual_ridge_inner_cv(Ztr, Ytr, groups, D, Ktt=None) -> np.ndarray:
+    """3-fold inner block-CV AUROC for dual ridge (reads training rows only)."""
+    if Ktt is None and Ztr.shape[1] == D and D < len(Ztr):
+        return _primal_ridge_inner_cv(Ztr, Ytr, groups)
+    if Ktt is None:
+        Z1 = Ztr.astype(np.float64)
+        Ktt = Z1 @ Z1.T
+    ntr = Ktt.shape[0]
+
+    def centred(I, V):
+        KII = Ktt[I][:, I]
+        r = KII.mean(0)
+        c = r.mean()
+        Kc = KII - r[None, :] - r[:, None] + c
+        KVI = Ktt[V][:, I]
+        return Kc, KVI - KVI.mean(1, keepdims=True) - r[None, :] + c
+
+    r_all = Ktt.mean(0)
+    Kc_diag = np.diagonal(Ktt) - 2.0 * r_all + r_all.mean()
+    s = float(Kc_diag.mean()) / ntr if D > ntr else 1.0
+    lam = np.asarray(ALPHAS, np.float64) * s
+    f_of = _inner_folds(groups)
+    Ys = 2.0 * Ytr - 1.0
+    score = np.zeros((len(ALPHAS), Ytr.shape[1]))
+    for i in range(3):
+        I, V = np.flatnonzero(f_of != i), np.flatnonzero(f_of == i)
+        Kc, KVc = centred(I, V)
+        e, U = np.linalg.eigh(Kc)
+        e = np.maximum(e, 0)
+        y = Ys[I]
+        yb = y.mean(0)
+        C = U.T @ (y - yb)
+        Bm = KVc @ U
+        for a in range(len(ALPHAS)):
+            pred = Bm @ (C / (e + lam[a])[:, None]) + yb
+            score[a] += np.nan_to_num(_auroc_cols(pred, Ytr[V]), nan=0.5)
+    return (score.max(0) / 3.0).astype(np.float32)
+
+
+def _prepare_train(F, tr):
+    Ftr = np.asarray(F[tr], np.float32).astype(np.float64)
+    lo, hi = np.percentile(Ftr, [0.1, 99.9], axis=0)
+    Z = np.clip(Ftr, lo, hi)
+    mu = Z.mean(0)
+    sd = np.sqrt(np.maximum((Z * Z).mean(0) - mu * mu, 0))
+    sd = np.where(sd < 1e-9, 1.0, sd)
+    return ((Z - mu) / sd).astype(np.float32)
+
+
+def _prepare_train_w(F, tr):
+    Ftr = np.asarray(F[tr], np.float32)
+    n = len(Ftr)
+    S = np.sort(Ftr.astype(np.float64), 0)
+    lo, hi = pct_cols(S, n, [0.1, 99.9])
+    del S
+    s1, s2 = np.zeros(F.shape[1]), np.zeros(F.shape[1])
+    for a in range(0, n, 2048):
+        z = np.clip(Ftr[a:a + 2048].astype(np.float64), lo, hi)
+        s1 += z.sum(0)
+        s2 += (z * z).sum(0)
+    mu = s1 / n
+    sd = np.sqrt(np.maximum(s2 / n - mu * mu, 0))
+    sd = np.where(sd < 1e-9, 1.0, sd)
+    out = np.empty((n, F.shape[1]), np.float32)
+    for a in range(0, n, 2048):
+        z = Ftr[a:a + 2048].astype(np.float64)
+        out[a:a + len(z)] = ((np.clip(z, lo, hi) - mu) / sd).astype(np.float32)
+    return out
+
+
+def _projected_train_kernel(F, tr, chunk=4096):
+    ntr = len(tr)
+    D = F.shape[1]
+    acc = np.zeros((ntr, DSTAR))
+    for a in range(0, D, chunk):
+        b = min(D, a + chunk)
+        X = np.nan_to_num(np.asarray(F[tr, a:b], np.float32), nan=0.0, posinf=0.0, neginf=0.0).astype(np.float64)
+        S = np.sort(X, 0)
+        lo, hi = pct_cols(S, ntr, [0.1, 99.9])
+        Xc = np.clip(X, lo, hi)
+        mu = Xc.sum(0) / ntr
+        sd = np.sqrt(np.maximum((Xc * Xc).sum(0) / ntr - mu * mu, 0))
+        sd = np.where(sd < 1e-9, 1.0, sd)
+        acc += ((Xc - mu) / sd) @ proj_rows(a, b).astype(np.float64)
+    return acc @ acc.T
+
+
+def validate_seed(ds, F, seed, max_train=8000) -> dict:
+    """Leakage-free inner-CV AUROC of one head seed across all outer folds (reads training rows only, never test rows)."""
+    D = F.shape[1]
+    C = len(ds.channels)
+    Y = np.concatenate([ds.labels("point"), ds.labels("window")], 1).astype(bool)
+    block = ds.block
+    wmap = D > W14 * C and W14 * C < DSTAR
+    proj = not wmap and D > DSTAR
+    if not proj:
+        F = np.asarray(F, np.float32)
+        if not np.isfinite(F).all():
+            F = np.nan_to_num(F, nan=0.0, posinf=0.0, neginf=0.0)
+    Pw = proj_w(D, W14 * C) if wmap else None
+    folds, rows = [], []
+    for k in range(int(ds.folds.max()) + 1):
+        if not np.any(ds.folds == k):
+            continue
+        tr = ds.train_rows(k, seed, max_train)
+        if len(tr) < 50:
+            continue
+        if wmap:
+            Ztr = _prepare_train_w(F, tr)
+            Z = _matmul64(Ztr, Pw)
+            d_out, ntr = W14 * C, len(tr)
+            iv = _primal_ridge_inner_cv(Z, Y[tr], block[tr]) if d_out <= ntr else \
+                _dual_ridge_inner_cv(Z, Y[tr], block[tr], d_out)
+        elif proj:
+            Ktt = _projected_train_kernel(F, tr)
+            iv = _dual_ridge_inner_cv(None, Y[tr], block[tr], DSTAR, Ktt=Ktt)
+            del Ktt
+        elif D <= CLIP_MAX:
+            iv = _ridge_inner_cv(F[tr], Y[tr], block[tr])
+        elif D > PRIMAL_MAX:
+            Ztr = _prepare_train(F, tr)
+            iv = _dual_ridge_inner_cv(Ztr, Y[tr], block[tr], D)
+        else:
+            Ztr = _prepare_train(F, tr)
+            iv = _ridge_inner_cv(Ztr, Y[tr], block[tr], clip=False)
+        folds.append(int(k))
+        rows.append(iv)
+    if not rows:
+        return dict(seed=int(seed), folds=[], inner=np.empty((0, Y.shape[1]), np.float32), val=None, val_kept_point=None)
+    arr = np.stack(rows, 0)
+    with np.errstate(invalid="ignore"):
+        val_all = float(np.nanmean(arr))
+        val_kept = float(np.nanmean(arr[:, ds.kept])) if len(ds.kept) else None
+    return dict(seed=int(seed), folds=folds, inner=arr, val=val_all, val_kept_point=val_kept)

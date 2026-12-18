@@ -90,6 +90,41 @@ def w_map(Ftr, Fte, d_out):
     return tf(Ftr), tf(Fte)
 
 
+def w_map_train(Ftr, d_out):
+    """Training-only width map (never reads test rows)."""
+    m = DStarMap().fit(Ftr)
+    scale = np.sqrt(DSTAR / m.D)
+    Z = m.standardise(Ftr)
+    out = np.zeros((len(Z), d_out))
+    for a in range(0, m.D, CHUNK):
+        b = min(m.D, a + CHUNK)
+        out += Z[:, a:b] @ (proj_rows(a, b)[:, :d_out].astype(np.float64) * scale)
+    return out
+
+
+def validate_split(F, ytr, tr, C, K, mapped):
+    """Leakage-free training-split CV validation of one split (reads training rows only, never test rows).
+    Returns dict(val_cafe, cv_acc, best_C) with val_cafe = norm_k(max_C cv_accuracy, K), or None values if CV cannot run."""
+    from sklearn.exceptions import ConvergenceWarning
+    D = int(F.shape[1])
+    Ftr = np.asarray(F[tr], np.float64)
+    ytr = np.asarray(ytr)
+    if mapped:
+        Xtr = Ftr
+    elif D <= W * C or min(W * C, DSTAR) == DSTAR:
+        Xtr = DStarMap().fit(Ftr).transform(Ftr)
+    else:
+        Xtr = w_map_train(Ftr, W * C)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", ConvergenceWarning)
+        cv = cv_scores(Xtr, ytr)
+    if not cv:
+        return dict(val_cafe=None, cv_acc=None, best_C=1.0)
+    best = max(cv.values())
+    best_C = min(c for c in GRID if cv[c] >= best - 1e-12)
+    return dict(val_cafe=float(norm_k(best, K)), cv_acc=float(best), best_C=float(best_C))
+
+
 def predict_split(F, ytr, tr, te, C, mapped):
     """Test predictions of one split. F (n, D) stored features; mapped: stored already mapped to 8,192 columns."""
     D = int(F.shape[1])
