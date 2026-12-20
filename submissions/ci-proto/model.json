@@ -8,5 +8,6 @@
   "pretraining_data": "Not public",
   "contact": "Benjamin-Walker",
   "readout": "Single pass with 32 zero samples before each channel and each sample repeated twice; context mean of blocks 4 and 8 of 16, plus the last context patch after block 8 and after the final norm, each times a fixed seeded 640x64 matrix; 768-d per channel",
-  "paper": "https://arxiv.org/abs/2611.16934"
+  "paper": "https://arxiv.org/abs/2611.16934",
+  "verified": true
 }
