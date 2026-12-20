@@ -105,7 +105,7 @@ only with all 46.
 
 - **Readout.** Each model exposes one frozen, single-pass hidden-state readout, selected once on the validation split
   from the standard menu (native embedding, or pooled quarter, middle, or final block) and any architectural readout of
-  the model (Section 5.2 of the [technical report](https://www.forgis.com/papers/saturn.pdf)), then kept fixed across
+  the model (Section 3.2 of the [technical report](https://www.forgis.com/papers/saturn.pdf)), then kept fixed across
   all tasks.
 - **Cells.** Every (model, dataset) pair yields a cell: the score and 10,000 paired bootstrap draws over the test
   material. All models share the same draws, so differences between models are paired.

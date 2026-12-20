@@ -31,7 +31,7 @@ Check the folder with `cafe check-submission submissions/my-model` and `cafe lea
 ## Rules
 
 CAFE evaluates frozen latent representations of time-series encoders. The protocol and readout study are described in
-Section 5.2 of the [technical report](https://www.forgis.com/papers/saturn.pdf)
+Section 3.2 of the [technical report](https://www.forgis.com/papers/saturn.pdf)
 ([overview](https://www.forgis.com/papers/saturn)).
 
 1. The encoder is frozen and the same for every dataset: no fine-tuning, no per-dataset settings, no code that
